@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Board, type PuzzleData } from '../core/puzzle';
 import { type Analysis, analyze } from '../core/analyze';
-import { emptyPipes, placeOrToggle, setPipe } from '../core/edit';
+import { applyStroke, emptyPipes, placeOrToggle, setPipe, strokeMode, type StrokeMode } from '../core/edit';
 import { simulateFlow, type FlowResult } from '../core/flow';
-import { commit, type History, initHistory, redo, toggleMark, undo } from '../core/history';
+import { commit, type History, initHistory, redo, type Snapshot, toggleMark, undo } from '../core/history';
 import type { PipeMask } from '../core/pipe';
 import { playStateFromJSON, playStateToJSON } from '../core/serialize';
 import { loadPlayState, savePlayState } from './storage';
@@ -124,6 +124,34 @@ export function useGame(puzzle: PuzzleData) {
   const place = useCallback((cell: number, mask: PipeMask) => applyPipes((p) => setPipe(board, p, cell, mask)), [board, applyPipes]);
   const remove = useCallback((cell: number) => applyPipes((p) => setPipe(board, p, cell, 0)), [board, applyPipes]);
 
+  // ドラッグで線を引く：なぞっている間は盤面だけ更新し、指を離したときに履歴へ1回だけ積む
+  const strokeRef = useRef<{ base: Snapshot; mode: StrokeMode | null } | null>(null);
+  const beginStroke = useCallback(
+    (erase: boolean) => {
+      if (phase === 'flowing') return;
+      if (phase === 'result') backToEdit();
+      setHint(null);
+      strokeRef.current = { base: history.present, mode: erase ? 'erase' : null };
+    },
+    [phase, backToEdit, history.present],
+  );
+  const strokeTo = useCallback(
+    (path: readonly number[]) => {
+      const st = strokeRef.current;
+      if (!st || path.length < 2) return;
+      if (!st.mode) st.mode = strokeMode(board, st.base.pipes, path[0], path[1]);
+      const next = applyStroke(board, st.base.pipes, path, st.mode);
+      setHistory((h) => ({ ...h, present: { pipes: next, marks: h.present.marks } }));
+    },
+    [board],
+  );
+  const endStroke = useCallback(() => {
+    const st = strokeRef.current;
+    if (!st) return;
+    strokeRef.current = null;
+    setHistory((h) => commit({ ...h, present: st.base }, h.present));
+  }, []);
+
   const mark = useCallback(
     (edge: number) => apply((h) => commit(h, { pipes: h.present.pipes, marks: toggleMark(h.present.marks, edge) })),
     [apply],
@@ -166,6 +194,9 @@ export function useGame(puzzle: PuzzleData) {
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     tapCell,
+    beginStroke,
+    strokeTo,
+    endStroke,
     place,
     remove,
     mark,

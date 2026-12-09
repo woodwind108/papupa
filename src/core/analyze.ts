@@ -55,6 +55,7 @@ export function analyze(board: Board, pipes: Pipes): Analysis {
   const links = new Uint8Array(N);
   const looseEnds: LooseEnd[] = [];
   const emptyCells: number[] = [];
+  let halfCells = 0;
   for (let i = 0; i < N; i++) {
     for (const d of board.dirs) if (isConnected(board, pipes, i, d)) links[i] |= 1 << d;
     if (board.isTerminal(i)) continue;
@@ -64,6 +65,8 @@ export function analyze(board: Board, pipes: Pipes): Analysis {
     }
     for (const d of board.dirs)
       if (hasDir(pipes[i], d) && !(links[i] & (1 << d))) looseEnds.push({ cell: i, dir: d });
+    // 口が1つだけのマス（線を引きかけの端）は完成していない
+    if (!(pipes[i] & (pipes[i] - 1))) halfCells++;
     // 2D 盤面で Z 方向を持つパイプ（不正データ）も未接続端とする
     if (board.is2D && pipes[i] & 0b110000) looseEnds.push({ cell: i, dir: pipes[i] & 0b10000 ? 4 : 5 });
   }
@@ -125,6 +128,7 @@ export function analyze(board: Board, pipes: Pipes): Analysis {
   for (let i = 0; i < N; i++) reached += water[i];
   const cleared =
     emptyCells.length === 0 &&
+    halfCells === 0 &&
     looseEnds.length === 0 &&
     sourceDegree === 1 &&
     drainDegree === 1 &&

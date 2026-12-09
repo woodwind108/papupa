@@ -365,7 +365,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
             </div>
           </>
         ) : (
-          <Board2D {...boardProps} view={view} />
+          <Board2D {...boardProps} view={view} onStrokeStart={game.beginStroke} onStroke={game.strokeTo} onStrokeEnd={game.endStroke} />
         )}
 
         {cleared && (

@@ -39,6 +39,11 @@ interface Props {
   /** 右クリック・長押しでの撤去 */
   onRemove(cell: number): void;
   onMark(edge: number): void;
+  /** ドラッグで線を引く（ぱずぷれ風）。erase = 消すだけのなぞり */
+  onStrokeStart?(erase: boolean): void;
+  /** なぞった経路（隣接するマスの列） */
+  onStroke?(path: readonly number[]): void;
+  onStrokeEnd?(): void;
   onHover?(cell: number): void;
   onActivate?(): void;
 }
@@ -53,7 +58,8 @@ type Gesture =
   | { kind: 'none' }
   | { kind: 'pan'; x: number; y: number }
   | { kind: 'pinch'; dist: number; mx: number; my: number }
-  | { kind: 'press'; cell: number; x: number; y: number; button: number; moved: boolean; timer: number; fired: boolean };
+  | { kind: 'press'; cell: number; x: number; y: number; button: number; moved: boolean; timer: number; fired: boolean }
+  | { kind: 'stroke'; path: number[] };
 
 const LONG_PRESS_MS = 450;
 const DRAG_THRESHOLD = 6;
@@ -185,6 +191,27 @@ export function Board2D(props: Props) {
     return -1;
   };
 
+  /** なぞりを点 p まで伸ばす。斜めや飛び越しは縦横1マスずつに分け、盤面外・ブロックで止める。1つ前のマスに戻ったら取り消す */
+  const extendStroke = (path: number[], p: { x: number; y: number }) => {
+    const { gx, gy } = toGrid(p);
+    const tx = Math.floor(gx);
+    const ty = Math.floor(gy);
+    let changed = false;
+    for (let guard = 0; guard < 200; guard++) {
+      const [x, y] = board.cells[path[path.length - 1]];
+      if (x === tx && y === ty) break;
+      const dx = tx - x;
+      const dy = ty - y;
+      const [nx, ny] = Math.abs(dx) >= Math.abs(dy) ? [x + Math.sign(dx), y] : [x, y + Math.sign(dy)];
+      const c = board.cellAt(nx, ny, layer);
+      if (c < 0) break;
+      if (path.length >= 2 && path[path.length - 2] === c) path.pop();
+      else path.push(c);
+      changed = true;
+    }
+    if (changed) propsRef.current.onStroke?.(path);
+  };
+
   const cancelPress = () => {
     const g = gesture.current;
     if (g.kind === 'press') clearTimeout(g.timer);
@@ -197,6 +224,7 @@ export function Board2D(props: Props) {
     propsRef.current.onActivate?.();
     if (pointers.current.size === 2 && pannable) {
       cancelPress();
+      if (gesture.current.kind === 'stroke') propsRef.current.onStrokeEnd?.();
       const [a, b] = [...pointers.current.values()];
       gesture.current = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
@@ -242,16 +270,27 @@ export function Board2D(props: Props) {
     } else if (g.kind === 'pan') {
       setView((v) => ({ ...v, tx: v.tx + p.x - g.x, ty: v.ty + p.y - g.y }));
       gesture.current = { kind: 'pan', x: p.x, y: p.y };
+    } else if (g.kind === 'stroke') {
+      extendStroke(g.path, p);
     } else if (g.kind === 'press' && Math.hypot(p.x - g.x, p.y - g.y) > DRAG_THRESHOLD) {
-      // ドラッグは盤面の移動
       clearTimeout(g.timer);
-      gesture.current = pannable ? { kind: 'pan', x: p.x, y: p.y } : { kind: 'none' };
+      const pr = propsRef.current;
+      if (g.button === 0 && pr.tool !== 'mark' && pr.onStroke && !pr.locked && !g.fired) {
+        // 左ドラッグは線を引く（始めの1歩がつながっている線の上なら消す）
+        gesture.current = { kind: 'stroke', path: [g.cell] };
+        pr.onStrokeStart?.(pr.tool === 'erase');
+        extendStroke(gesture.current.path, p);
+      } else {
+        // それ以外のドラッグは盤面の移動
+        gesture.current = pannable ? { kind: 'pan', x: p.x, y: p.y } : { kind: 'none' };
+      }
     }
   };
 
   const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     pointers.current.delete(e.pointerId);
     const g = gesture.current;
+    if (g.kind === 'stroke') propsRef.current.onStrokeEnd?.();
     if (g.kind === 'press') {
       clearTimeout(g.timer);
       const pr = propsRef.current;
@@ -442,7 +481,7 @@ export function Board2D(props: Props) {
 
   // 選んだ形のプレビュー（空きマスのみ）
   let ghostEl: JSX.Element | null = null;
-  if (props.ghost && hover >= 0 && tool === 'place' && !props.locked && board.isPlaceable(hover) && !pipes[hover]) {
+  if (props.ghost && hover >= 0 && tool === 'place' && gesture.current.kind !== 'stroke' && !props.locked && board.isPlaceable(hover) && !pipes[hover]) {
     const [x, y] = board.cells[hover];
     const dirs = pipeDirs(props.ghost);
     const inPlane = dirs.filter((d) => d < 4);

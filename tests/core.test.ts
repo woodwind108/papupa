@@ -11,7 +11,7 @@ import {
 } from '../src/core/pipe';
 import { analyze, isConnected } from '../src/core/analyze';
 import { simulateFlow } from '../src/core/flow';
-import { edgeId, emptyPipes, placeOrToggle, setPipe, setPipeAt } from '../src/core/edit';
+import { applyStroke, edgeId, emptyPipes, placeOrToggle, setPipe, setPipeAt, strokeMode } from '../src/core/edit';
 import { commit, initHistory, redo, toggleMark, undo } from '../src/core/history';
 import { playStateFromJSON, playStateToJSON, puzzleFromJSON, puzzleToJSON } from '../src/core/serialize';
 import { boardFrom, cellAt, pipesFromPath, puzzleFrom } from './helpers';
@@ -192,6 +192,53 @@ describe('編集操作', () => {
     expect(pipes[c]).toBe(0);
     // 水源には置けない
     expect(placeOrToggle(b, pipes, b.source, makePipe(L, R))).toBe(pipes);
+  });
+});
+
+describe('ドラッグで線を引く', () => {
+  // S . .
+  // . . .
+  // . . T
+  const b = boardFrom(['S..', '...', '..T']);
+  const c = (x: number, y: number) => cellAt(b, x, y);
+
+  it('なぞった経路の途中のマスは、入ってきた向きと出ていく向きをつなぐ', () => {
+    const path = [b.source, c(1, 0), c(2, 0), c(2, 1)];
+    expect(strokeMode(b, emptyPipes(b), path[0], path[1])).toBe('draw');
+    const pipes = applyStroke(b, emptyPipes(b), path, 'draw');
+    expect(pipes[c(1, 0)]).toBe(makePipe(L, R));
+    expect(pipes[c(2, 0)]).toBe(makePipe(L, D));
+    // 経路の終わりは口が1つだけ（引きかけ）で、クリアにはならない
+    expect(pipes[c(2, 1)]).toBe(1 << U);
+    expect(analyze(b, pipes).cleared).toBe(false);
+  });
+
+  it('全マスをなぞるとクリアになる', () => {
+    const order = [b.source, c(1, 0), c(2, 0), c(2, 1), c(1, 1), c(0, 1), c(0, 2), c(1, 2), b.drain];
+    expect(analyze(b, applyStroke(b, emptyPipes(b), order, 'draw')).cleared).toBe(true);
+  });
+
+  it('つながった線の上から始めると消すなぞりになり、その間の口だけ外す', () => {
+    const pipes = applyStroke(b, emptyPipes(b), [b.source, c(1, 0), c(2, 0), c(2, 1)], 'draw');
+    expect(strokeMode(b, pipes, c(1, 0), c(2, 0))).toBe('erase');
+    const after = applyStroke(b, pipes, [c(1, 0), c(2, 0)], 'erase');
+    expect(after[c(1, 0)]).toBe(1 << L);
+    expect(after[c(2, 0)]).toBe(1 << D);
+  });
+
+  it('口が2つあるマスに線を足すと、つながっていない口を外す', () => {
+    // (1,1) は左右の直管で、左だけつながっている
+    let pipes = setPipe(b, emptyPipes(b), c(1, 1), makePipe(L, R));
+    pipes = setPipe(b, pipes, c(0, 1), makePipe(R, D));
+    pipes = applyStroke(b, pipes, [c(1, 1), c(1, 2)], 'draw');
+    expect(pipes[c(1, 1)]).toBe(makePipe(L, D));
+  });
+
+  it('引きかけのマスも保存して戻せる', () => {
+    const pipes = applyStroke(b, emptyPipes(b), [b.source, c(1, 0), c(1, 1)], 'draw');
+    const h = commit(initHistory({ pipes: emptyPipes(b), marks: {} }), { pipes, marks: {} });
+    const back = playStateFromJSON(b, JSON.parse(JSON.stringify(playStateToJSON(b, h, false))));
+    expect(back.history.present.pipes).toEqual(pipes);
   });
 });
 

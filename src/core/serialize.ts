@@ -30,21 +30,21 @@ export function puzzleFromJSON(text: string): PuzzleData {
 export interface PlayStateJSON {
   version: number;
   puzzleId: string;
-  pipes: Record<string, [Dir, Dir]>;
+  pipes: Record<string, Dir[]>;
   marks: [string, Dir, MarkValue][];
   history?: { past: SnapshotJSON[]; future: SnapshotJSON[] };
   cleared: boolean;
 }
 
 interface SnapshotJSON {
-  pipes: Record<string, [Dir, Dir]>;
+  pipes: Record<string, Dir[]>;
   marks: [string, Dir, MarkValue][];
 }
 
 function snapshotToJSON(board: Board, s: Snapshot): SnapshotJSON {
-  const pipes: Record<string, [Dir, Dir]> = {};
+  const pipes: Record<string, Dir[]> = {};
   s.pipes.forEach((m, i) => {
-    if (m) pipes[board.cells[i].join(',')] = pipeDirs(m) as [Dir, Dir];
+    if (m) pipes[board.cells[i].join(',')] = pipeDirs(m);
   });
   const marks: [string, Dir, MarkValue][] = [];
   for (const [k, v] of Object.entries(s.marks)) {
@@ -56,11 +56,13 @@ function snapshotToJSON(board: Board, s: Snapshot): SnapshotJSON {
 
 function snapshotFromJSON(board: Board, s: SnapshotJSON): Snapshot {
   const pipes = new Array(board.N).fill(0);
-  for (const [k, [a, b]] of Object.entries(s.pipes ?? {})) {
+  for (const [k, dirs] of Object.entries(s.pipes ?? {})) {
     const [x, y, z] = k.split(',').map(Number);
     const i = board.cellAt(x, y, z);
-    if (board.isPlaceable(i) && a !== b && board.dirs.includes(a) && board.dirs.includes(b))
-      pipes[i] = makePipe(a, b);
+    // 口は2つ（完成したパイプ）か1つ（線を引きかけの端）
+    if (!board.isPlaceable(i) || !Array.isArray(dirs) || dirs.length < 1 || dirs.length > 2) continue;
+    if (!dirs.every((d) => board.dirs.includes(d))) continue;
+    pipes[i] = dirs.length === 2 ? makePipe(dirs[0], dirs[1]) : 1 << dirs[0];
   }
   const marks: Record<number, MarkValue> = {};
   for (const [k, d, v] of s.marks ?? []) {

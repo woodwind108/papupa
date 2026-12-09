@@ -35,3 +35,30 @@ export function rotate(o: Orient, t: Turn): Orient {
 export function orientKey(o: Orient): string {
   return o.join(',');
 }
+
+/** 盤面の方向 0〜5 の、画面（ワールド）座標での向き。pipe3d.ts の DIR_WORLD と同じ */
+const DIR_W: readonly (readonly [number, number, number])[] = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+  [0, 1, 0],
+  [0, -1, 0],
+];
+
+/**
+ * 「見えている向き」の部品を、向き o に回した盤面に置くときの、盤面上での部品（ビットマスク）。
+ * 部品棚の絵は回していない向きで描いてあるので、盤面の回転を打ち消す（転置行列＝逆回転を掛ける）。
+ */
+export function maskInBoard(mask: number, o: Orient): number {
+  let out = 0;
+  for (let d = 0; d < 6; d++) {
+    if (!(mask & (1 << d))) continue;
+    const [x, y, z] = DIR_W[d];
+    // o の転置を掛ける
+    const v = [o[0] * x + o[3] * y + o[6] * z, o[1] * x + o[4] * y + o[7] * z, o[2] * x + o[5] * y + o[8] * z];
+    const d2 = DIR_W.findIndex((w) => w[0] === v[0] && w[1] === v[1] && w[2] === v[2]);
+    out |= 1 << d2;
+  }
+  return out;
+}

@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "generate": "tsx scripts/generate-pack.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "react": "^19.3.1",

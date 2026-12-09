@@ -8,7 +8,7 @@ import { Help } from './Help';
 import { type GenParams, paramsToHash } from './generateClient';
 import type { HintView } from './hint';
 import { PipeIcon } from './PipeIcon';
-import { IDENTITY, type Orient, orientKey, rotate, type Turn } from './view3d';
+import { IDENTITY, maskInBoard, type Orient, orientKey, rotate, type Turn } from './view3d';
 
 // Three.js は 3D の問題を開いたときだけ読み込む
 const Board3D = lazy(() => import('./Board3D').then((m) => ({ default: m.Board3D })));
@@ -99,7 +99,9 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
     saveSettings(s);
   };
 
-  const onTap = (cell: number) => game.tapCell(cell, sel === 'erase' ? 'erase' : (sel as PipeMask));
+  // 3D では、部品棚の絵の見た目どおりに置く（盤面を回していたら、その回転を打ち消した向きの部品を置く）
+  const onTap = (cell: number) =>
+    game.tapCell(cell, sel === 'erase' ? 'erase' : is3D ? (maskInBoard(sel as PipeMask, orient) as PipeMask) : (sel as PipeMask));
 
   // キーボード操作
   const keyHandler = useCallback(

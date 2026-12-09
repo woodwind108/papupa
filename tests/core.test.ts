@@ -301,3 +301,37 @@ describe('シリアライズ', () => {
     expect(back.cleared).toBe(false);
   });
 });
+
+describe('3D の盤面の向きと部品', () => {
+  it('回した盤面に置いた部品は、画面上で部品棚の見た目どおりに見える', async () => {
+    const { IDENTITY, rotate, orientKey, maskInBoard } = await import('../src/ui/view3d');
+    const W = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+    // 24 通りの向きをすべて作る
+    const seen = new Map<string, readonly number[]>();
+    const queue = [IDENTITY];
+    while (queue.length) {
+      const o = queue.pop()!;
+      if (seen.has(orientKey(o))) continue;
+      seen.set(orientKey(o), o);
+      for (const t of ['left', 'right', 'up', 'down'] as const) queue.push(rotate(o, t));
+    }
+    expect(seen.size).toBe(24);
+    // 盤面の向き o で、盤面上の方向 d が画面のどちらを向くか
+    const shown = (o: readonly number[], d: number) => {
+      const [x, y, z] = W[d];
+      const v = [o[0] * x + o[1] * y + o[2] * z, o[3] * x + o[4] * y + o[5] * z, o[6] * x + o[7] * y + o[8] * z];
+      return W.findIndex((w) => w.every((c, i) => c === v[i]));
+    };
+    for (const o of seen.values()) {
+      for (let a = 0; a < 6; a++)
+        for (let b = a + 1; b < 6; b++) {
+          const mask = (1 << a) | (1 << b);
+          const placed = maskInBoard(mask, o);
+          let onScreen = 0;
+          for (let d = 0; d < 6; d++) if (placed & (1 << d)) onScreen |= 1 << shown(o, d);
+          expect(onScreen).toBe(mask);
+        }
+    }
+    expect(maskInBoard(0b000101, IDENTITY)).toBe(0b000101);
+  });
+});

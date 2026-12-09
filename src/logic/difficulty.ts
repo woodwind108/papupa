@@ -23,7 +23,7 @@ export function rateDifficulty(steps: readonly Step[]): DifficultyInfo {
   const global = count(['bridge', 'region-count', 'region-parity']);
   const lineRules = count(['no-loop', 'early-finish']);
 
-  // 段階分けは生成結果の分布を見て決めたもの（scripts/generate-pack.ts の集計を参照）
+  // 段階分けは生成結果の分布を見て決めたもの
   //  1 入門：局所的な推論（接続数）と、ごく少数の閉路の推論で解ける
   //  2 初級：流路の断片を意識した推論（閉路・早すぎる完成）が多く必要
   //  3 中級：盤面全体の構造（領域・孤立）を使う推論が1回必要

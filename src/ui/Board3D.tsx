@@ -255,11 +255,11 @@ export function Board3D(props: Props) {
       if (fired) return;
       acc.x += e.deltaX;
       acc.y += e.deltaY;
-      // 指の動きと同じ向きに盤面を回す（ナチュラルスクロールでは delta は指と逆向き）
+      // スクロール量の向きに盤面を回す（deltaX が正 → 右、deltaY が正 → 下）
       const t: Turn | null =
         Math.abs(acc.x) >= Math.abs(acc.y)
-          ? acc.x <= -SWIPE_STEP ? 'right' : acc.x >= SWIPE_STEP ? 'left' : null
-          : acc.y >= SWIPE_STEP ? 'up' : acc.y <= -SWIPE_STEP ? 'down' : null;
+          ? acc.x >= SWIPE_STEP ? 'right' : acc.x <= -SWIPE_STEP ? 'left' : null
+          : acc.y >= SWIPE_STEP ? 'down' : acc.y <= -SWIPE_STEP ? 'up' : null;
       if (t) {
         fired = true;
         propsRef.current.onTurn?.(t);

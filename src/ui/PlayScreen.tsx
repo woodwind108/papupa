@@ -26,16 +26,17 @@ type Selection = PipeMask | 'erase' | 'mark';
 
 /**
  * 3D の部品棚の並び（行ごと）。方向は 0 +X（右）, 1 −X, 2 +Y（手前）, 3 −Y, 4 +Z（上）, 5 −Z。
- * 1行目は直管3本。2〜4行目は曲管を「どの軸のまわりに回した仲間か」で4本ずつ、90° ずつ回した順に並べる。
+ * 1行目は直管3本。2行目は開口の片方が上を向く曲管、3行目は下を向く曲管、4行目は水平に寝た曲管。
+ * 2〜4行目は、どれも上下の軸まわりに 90° ずつ回した順（もう片方の開口が 右 → 手前 → 左 → 奥）。
  */
 const RACK_3D: readonly (readonly PipeMask[])[] = [
   [makePipe(0, 1), makePipe(2, 3), makePipe(4, 5)],
-  // 上下の軸まわり（水平に寝た曲管）: 右手前 → 左手前 → 左奥 → 右奥
+  // 上と（右 → 手前 → 左 → 奥）
+  [makePipe(4, 0), makePipe(4, 2), makePipe(4, 1), makePipe(4, 3)],
+  // 下と（右 → 手前 → 左 → 奥）
+  [makePipe(5, 0), makePipe(5, 2), makePipe(5, 1), makePipe(5, 3)],
+  // 水平：右手前 → 左手前 → 左奥 → 右奥
   [makePipe(0, 2), makePipe(2, 1), makePipe(1, 3), makePipe(3, 0)],
-  // 手前奥の軸まわり（左右と上下の曲管）: 右下 → 右上 → 左上 → 左下
-  [makePipe(0, 5), makePipe(4, 0), makePipe(1, 4), makePipe(5, 1)],
-  // 左右の軸まわり（手前奥と上下の曲管）: 手前上 → 奥上 → 奥下 → 手前下
-  [makePipe(2, 4), makePipe(4, 3), makePipe(3, 5), makePipe(5, 2)],
 ];
 /** 2D の部品棚：1行目 直管2本（左右・上下）、2行目 曲管4本（時計回りに 90° ずつ）。方向は 0 右, 1 左, 2 下, 3 上 */
 const RACK_2D: readonly (readonly PipeMask[])[] = [

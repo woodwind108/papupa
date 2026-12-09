@@ -1,0 +1,848 @@
+/* ================================================================
+   白黒のフラットデザイン（グラデーション・影なし）
+   ================================================================ */
+:root {
+  --bg: #ffffff;
+  --surface: #f6f6f6;
+  --line: #e4e4e4;
+  --ink: #111111;
+  --text: #111111;
+  --dim: #7a7a7a;
+  --faint: #c4c4c4;
+  --radius: 10px;
+  color-scheme: light;
+  font-family: 'Inter', 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+
+/* ---------------------------------------------------------------- 部品 */
+button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  touch-action: manipulation;
+}
+button:hover:not(:disabled) {
+  background: var(--surface);
+}
+button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+button.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+button.on:hover:not(:disabled) {
+  background: #2b2b2b;
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+button.ghost:hover:not(:disabled) {
+  background: var(--surface);
+}
+button.small {
+  padding: 2px 8px;
+}
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  padding: 10px 22px;
+}
+button.primary:hover:not(:disabled) {
+  background: #2b2b2b;
+}
+kbd {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.chip {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--ink);
+  white-space: nowrap;
+}
+.note {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ---------------------------------------------------------------- 最初の画面 */
+.select {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 24px 60px;
+  min-height: 100%;
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero p {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+.logo {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.gen-form .form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  margin: 40px 0 32px;
+}
+.gen-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.seg {
+  display: flex;
+  gap: 6px;
+}
+.seg button {
+  flex: 1;
+  justify-content: center;
+  padding: 10px 8px;
+}
+.home .seg button {
+  flex-direction: column;
+  gap: 2px;
+}
+.home .seg small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.home .seg button.on small {
+  color: #bdbdbd;
+}
+.size-glyph {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 0.8;
+}
+.seg button.on .size-glyph {
+  stroke: #fff;
+}
+.home .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------- 生成中 */
+.generating {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  text-align: center;
+}
+.bar {
+  width: min(320px, 80vw);
+  height: 4px;
+  background: var(--line);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.15s;
+}
+
+/* ---------------------------------------------------------------- プレイ画面 */
+.play {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 5;
+}
+.topbar .title {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  min-width: 0;
+}
+.topbar .title > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar .right {
+  display: flex;
+  gap: 2px;
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+}
+.menu button {
+  background: transparent;
+  border: none;
+  justify-content: flex-start;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* 部品棚 */
+.rack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.rack-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+}
+.rack-parts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 6px;
+}
+.rack-parts .pick.row-start {
+  grid-column-start: 1;
+}
+.rack-parts .pick {
+  position: relative;
+}
+/* 部品の選択キー（左上の小さな文字） */
+.pick-key {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--dim);
+  background: none;
+  border: none;
+  padding: 0;
+  pointer-events: none;
+}
+.pick.on .pick-key {
+  color: var(--ink);
+}
+.rack-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.pick {
+  padding: 3px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: transparent;
+}
+.pick:hover:not(:disabled) {
+  background: var(--surface);
+}
+.pick.on,
+.pick.on:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.pick.tool {
+  justify-content: center;
+  height: 38px;
+  border: 1px solid var(--line);
+}
+.pick.tool.on,
+.pick.tool.on:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.pipe-img {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+.palette.p3d .pipe-img {
+  width: 48px;
+  height: 48px;
+}
+.pi-tile {
+  fill: #fff;
+  stroke: var(--line);
+  stroke-width: 0.8;
+}
+.pi-casing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 11;
+}
+.pi-body {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7.5;
+}
+.pi-ring {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.pi-dot {
+  fill: var(--ink);
+}
+.pi-cross {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* 下のツールバー */
+.toolbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.toolbar .actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.toolbar .group {
+  display: flex;
+  gap: 2px;
+}
+.toolbar .group button {
+  border-color: transparent;
+  background: transparent;
+  min-width: 38px;
+  justify-content: center;
+}
+.toolbar .group button:hover:not(:disabled) {
+  background: var(--surface);
+}
+.progress {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  min-width: 60px;
+  text-align: center;
+}
+button.start {
+  min-width: 140px;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- 2D 盤面 */
+.board2d {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+.board2d.tool-mark {
+  cursor: crosshair;
+}
+.board2d.locked {
+  cursor: progress;
+}
+.board2d .tile {
+  fill: #fff;
+  stroke: var(--line);
+  stroke-width: 0.02;
+}
+.board2d .block {
+  fill: #c9c9c9;
+}
+.board2d .board-frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.04;
+}
+.board2d .tile.alt {
+  fill: #ececec;
+}
+.board2d .cross {
+  stroke: var(--faint);
+  stroke-width: 0.05;
+}
+.board2d .hover {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.03;
+}
+/* パイプは黒い輪郭の中空の管。水が通ると黒く塗りつぶされる */
+.casing {
+  stroke: var(--ink);
+  fill: none;
+}
+.pipe {
+  stroke: #fff;
+  fill: none;
+  transition: stroke 0.2s;
+}
+.pipe.wet {
+  stroke: var(--ink);
+}
+.pipe.loop {
+  stroke: var(--faint);
+}
+.flow {
+  stroke: #fff;
+  fill: none;
+  stroke-dasharray: 0.06 0.44;
+  animation: flow 0.9s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+.vring {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 0.06;
+}
+.vdot {
+  fill: var(--ink);
+}
+.vcross {
+  stroke: var(--ink);
+  stroke-width: 0.06;
+}
+.vert.wet .vring {
+  fill: var(--ink);
+}
+.vert.wet .vdot {
+  fill: #fff;
+}
+.vert.wet .vcross {
+  stroke: #fff;
+}
+.loose {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 0.03;
+}
+.loose.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.05;
+}
+.src-outer {
+  fill: var(--ink);
+}
+.src-inner {
+  fill: #fff;
+}
+.drn-outer {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 0.06;
+}
+.drn-grate {
+  stroke: var(--ink);
+  stroke-width: 0.04;
+}
+.drain.filled .drn-outer {
+  fill: var(--ink);
+}
+.drain.filled .drn-grate {
+  stroke: #fff;
+}
+.mark-no {
+  stroke: var(--ink);
+  stroke-width: 0.05;
+}
+.mark-yes {
+  fill: var(--ink);
+}
+.hint-cell {
+  fill: rgba(0, 0, 0, 0.05);
+  stroke: var(--ink);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.1 0.06;
+}
+.hint-cell.err {
+  fill: url(#hatch);
+  stroke-dasharray: none;
+  stroke-width: 0.05;
+}
+.hatch-line {
+  stroke: var(--ink);
+  stroke-width: 0.025;
+  opacity: 0.45;
+}
+.hint-edge {
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 0.08;
+}
+.hint-edge.yes {
+  stroke-dasharray: 0.12 0.1;
+  animation: flow 1.4s linear infinite;
+}
+.hint-edge.v1,
+.hint-edge.v2 {
+  stroke-width: 0.05;
+  stroke-dasharray: 0.1 0.08;
+}
+.hint-premise {
+  stroke: var(--dim);
+  stroke-width: 0.04;
+  fill: none;
+}
+.ghost path {
+  fill: none;
+  stroke: var(--ink);
+  opacity: 0.15;
+}
+.ghost circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.05;
+  opacity: 0.3;
+}
+
+/* ---------------------------------------------------------------- 3D */
+.view3d {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+.board3d {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.board3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loading3d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+}
+.layer-ctl {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  gap: 4px;
+}
+.layer-ctl button {
+  font-size: 13px;
+  padding: 5px 11px;
+}
+.rot-ctl {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  gap: 4px;
+}
+.rot-ctl button {
+  padding: 6px 9px;
+}
+/* ---------------------------------------------------------------- 結果・ヒント・通知 */
+.clear-banner {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: drop 0.3s ease-out;
+  z-index: 4;
+}
+.clear-banner strong {
+  font-size: 20px;
+  letter-spacing: 0.3em;
+}
+.clear-banner span {
+  font-size: 13px;
+  color: #bdbdbd;
+}
+.clear-banner .row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.clear-banner button {
+  background: #fff;
+  border-color: #fff;
+  color: var(--ink);
+}
+.clear-banner button:hover:not(:disabled) {
+  background: #e8e8e8;
+}
+.clear-banner button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #fff;
+}
+.clear-banner button.ghost:hover:not(:disabled) {
+  background: #2b2b2b;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+.hint-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px 16px;
+  z-index: 4;
+}
+.hint-panel.err {
+  border-width: 2px;
+}
+.hint-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hint-panel p {
+  margin: 6px 0 2px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.hint-panel.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.hint-panel.result button {
+  align-self: flex-end;
+}
+.toast {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 6;
+}
+
+/* ---------------------------------------------------------------- ダイアログ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+}
+.dialog {
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  padding: 22px 26px;
+  max-width: 620px;
+  max-height: 100%;
+  overflow-y: auto;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.dialog h2 {
+  margin: 0 0 6px;
+}
+.dialog h3 {
+  margin: 16px 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.dialog ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.dialog .keys {
+  line-height: 2.1;
+}
+
+/* ---------------------------------------------------------------- 狭い画面 */
+@media (max-width: 760px) {
+  .workspace {
+    flex-direction: column-reverse;
+  }
+  .rack {
+    flex-direction: row;
+    border-right: none;
+    border-top: 1px solid var(--line);
+    padding: 8px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .rack-title {
+    display: none;
+  }
+  .rack-parts,
+  .rack.p3d .rack-parts {
+    display: flex;
+    grid-template-columns: none;
+  }
+  .rack-tools {
+    flex-direction: row;
+    width: auto;
+    border-top: none;
+    border-left: 1px solid var(--line);
+    padding: 0 0 0 10px;
+  }
+  .rack-tools .pick.tool span {
+    display: none;
+  }
+  .pipe-img,
+  .palette.p3d .pipe-img {
+    width: 34px;
+    height: 34px;
+  }
+  .play.is3d .stage {
+    flex-direction: column;
+  }
+  .toolbar button span {
+    display: none;
+  }
+  .select {
+    padding-top: 32px;
+  }
+}

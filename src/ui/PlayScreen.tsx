@@ -64,7 +64,7 @@ function rackLayout(rows: readonly (readonly PipeMask[])[]) {
   return { shapes, rowStarts, keyOf, byCode };
 }
 const RACK = { '2d': rackLayout(RACK_2D), '3d': rackLayout(RACK_3D) };
-/** 「回転の向きを反転」のときに使う逆向き */
+/** 「回転の向きを反転」のときに使う逆向き（左右・上下それぞれ） */
 const INVERSE_TURN: Record<Turn, Turn> = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
 export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
@@ -81,7 +81,10 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
   /** 3D 盤面の向き（90° 単位）。矢印ボタンでだけ変わる */
   const [orient, setOrient] = useState<Orient>(IDENTITY);
   /** 矢印は「盤面をその向きに 90° 回す」。左右も上下も同じ */
-  const turn = (t: Turn) => setOrient((o) => rotate(o, settings.invertTurn ? INVERSE_TURN[t] : t));
+  const turn = (t: Turn) => {
+    const flip = t === 'left' || t === 'right' ? settings.invertH : settings.invertV;
+    setOrient((o) => rotate(o, flip ? INVERSE_TURN[t] : t));
+  };
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -96,13 +99,8 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
     setToast(msg);
     setTimeout(() => setToast(null), 1800);
   };
-  const toggleInvert = () => {
-    const s = { ...settings, invertTurn: !settings.invertTurn };
-    setSettings(s);
-    saveSettings(s);
-  };
-  const toggleChecker = () => {
-    const s = { ...settings, checker: !settings.checker };
+  const toggleSetting = (key: 'checker' | 'invertH' | 'invertV') => {
+    const s = { ...settings, [key]: !settings[key] };
     setSettings(s);
     saveSettings(s);
   };
@@ -190,7 +188,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
           break;
       }
     },
-    [game, is3D, board.depth, phase, failed, rack, settings.invertTurn],
+    [game, is3D, board.depth, phase, failed, rack, settings.invertH, settings.invertV],
   );
   useEffect(() => {
     window.addEventListener('keydown', keyHandler);
@@ -294,8 +292,22 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
               >
                 盤面をリセット
               </button>
-              <button onClick={toggleChecker}>市松模様（偶奇の推論用）: {settings.checker ? 'ON' : 'OFF'}</button>
-              {is3D && <button onClick={toggleInvert}>回転の向きを反転: {settings.invertTurn ? 'ON' : 'OFF'}</button>}
+              <button className="toggle" onClick={() => toggleSetting('checker')}>
+                <span>市松模様（偶奇の推論用）</span>
+                <span className="val">{settings.checker ? 'ON' : 'OFF'}</span>
+              </button>
+              {is3D && (
+                <>
+                  <button className="toggle" onClick={() => toggleSetting('invertH')}>
+                    <span>左右の回転を反転</span>
+                    <span className="val">{settings.invertH ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button className="toggle" onClick={() => toggleSetting('invertV')}>
+                    <span>上下の回転を反転</span>
+                    <span className="val">{settings.invertV ? 'ON' : 'OFF'}</span>
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

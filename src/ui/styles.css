@@ -273,6 +273,18 @@ kbd {
   background: transparent;
   border: none;
   justify-content: flex-start;
+  text-align: left;
+  white-space: nowrap;
+}
+.menu button.toggle {
+  justify-content: space-between;
+  gap: 16px;
+}
+.menu .toggle .val {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2em;
+  text-align: right;
 }
 
 .workspace {

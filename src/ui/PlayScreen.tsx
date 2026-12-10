@@ -76,8 +76,13 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
   const [sel, setSel] = useState<Selection>(shapes[0]);
   const [view, setView] = useState<ViewCommand>({ type: 'fit', n: 0 });
   const [settings, setSettings] = useState(loadSettings);
-  /** 3D で表示する層（'all' = 全層、数字 = その層だけ） */
-  const [shownLayer, setShownLayer] = useState<'all' | number>('all');
+  /** 3D で表示する層（チェックの入った層を表示。両方なら全層） */
+  const [shownLayers, setShownLayers] = useState<boolean[]>(() => Array.from({ length: board.depth }, () => true));
+  const visibleCount = shownLayers.filter(Boolean).length;
+  const shownLayer: 'all' | number = visibleCount === shownLayers.length ? 'all' : shownLayers.indexOf(true);
+  /** 層の表示を切り替える。最後に残った1層は消せない */
+  const toggleLayer = (z: number) =>
+    setShownLayers((s) => (s[z] && s.filter(Boolean).length === 1 ? s : s.map((v, k) => (k === z ? !v : v))));
   /** 3D 盤面の向き（90° 単位）。矢印ボタンでだけ変わる */
   const [orient, setOrient] = useState<Orient>(IDENTITY);
   /** 矢印は「盤面をその向きに 90° 回す」。左右も上下も同じ */
@@ -376,9 +381,18 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
                 </button>
               </div>
               <div className="layer-ctl">
-                {(['all', ...Array.from({ length: board.depth }, (_, z) => z)] as const).map((m) => (
-                  <button key={m} className={shownLayer === m ? 'on' : ''} onClick={() => setShownLayer(m)}>
-                    {m === 'all' ? '全層' : `${m + 1}層目`}
+                {shownLayers.map((on, z) => (
+                  <button
+                    key={z}
+                    role="checkbox"
+                    aria-checked={on}
+                    className={'layer-check' + (on ? ' on' : '')}
+                    disabled={on && visibleCount === 1}
+                    title={on && visibleCount === 1 ? '少なくとも1つの層は表示します' : `${z + 1}層目を${on ? '隠す' : '表示する'}`}
+                    onClick={() => toggleLayer(z)}
+                  >
+                    <span className="box" aria-hidden="true">{on ? '✔' : ''}</span>
+                    {z + 1}層目
                   </button>
                 ))}
               </div>

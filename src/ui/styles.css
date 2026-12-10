@@ -662,7 +662,36 @@ button.start {
 }
 .layer-ctl button {
   font-size: 13px;
-  padding: 5px 11px;
+  padding: 5px 11px 5px 8px;
+  gap: 6px;
+}
+.layer-ctl .box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1;
+  background: var(--bg);
+  color: var(--ink);
+}
+.layer-ctl button.on {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.layer-ctl button.on:hover:not(:disabled) {
+  background: var(--surface);
+}
+.layer-ctl button:not(.on) {
+  color: var(--dim);
+}
+.layer-ctl button:disabled {
+  opacity: 1;
+  cursor: default;
 }
 .rot-ctl {
   position: absolute;

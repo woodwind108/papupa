@@ -64,6 +64,8 @@ function rackLayout(rows: readonly (readonly PipeMask[])[]) {
   return { shapes, rowStarts, keyOf, byCode };
 }
 const RACK = { '2d': rackLayout(RACK_2D), '3d': rackLayout(RACK_3D) };
+/** 「回転の向きを反転」のときに使う逆向き */
+const INVERSE_TURN: Record<Turn, Turn> = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
 export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
   const game = useGame(puzzle);
@@ -79,7 +81,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
   /** 3D 盤面の向き（90° 単位）。矢印ボタンでだけ変わる */
   const [orient, setOrient] = useState<Orient>(IDENTITY);
   /** 矢印は「盤面をその向きに 90° 回す」。左右も上下も同じ */
-  const turn = (t: Turn) => setOrient((o) => rotate(o, t));
+  const turn = (t: Turn) => setOrient((o) => rotate(o, settings.invertTurn ? INVERSE_TURN[t] : t));
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -93,6 +95,11 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
   const flash = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 1800);
+  };
+  const toggleInvert = () => {
+    const s = { ...settings, invertTurn: !settings.invertTurn };
+    setSettings(s);
+    saveSettings(s);
   };
   const toggleChecker = () => {
     const s = { ...settings, checker: !settings.checker };
@@ -183,7 +190,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
           break;
       }
     },
-    [game, is3D, board.depth, phase, failed, rack],
+    [game, is3D, board.depth, phase, failed, rack, settings.invertTurn],
   );
   useEffect(() => {
     window.addEventListener('keydown', keyHandler);
@@ -288,6 +295,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
                 盤面をリセット
               </button>
               <button onClick={toggleChecker}>市松模様（偶奇の推論用）: {settings.checker ? 'ON' : 'OFF'}</button>
+              {is3D && <button onClick={toggleInvert}>回転の向きを反転: {settings.invertTurn ? 'ON' : 'OFF'}</button>}
             </div>
           )}
         </div>

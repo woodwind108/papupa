@@ -161,7 +161,7 @@ export function Board3D(props: Props) {
     loop();
 
     // ---------------------------------------------------------------- 操作
-    // タップ = 配置、右クリック・長押し = 撤去、ドラッグ = 視点の移動
+    // タップ = 配置、右クリック・長押し = 撤去、ドラッグ = 視点の移動、右ドラッグ = 盤面を 90° ずつ回す
     type Press = { cell: number; x: number; y: number; button: number; id: number; timer: number; fired: boolean } | null;
     let press: Press = null;
     let hover = -1;
@@ -181,7 +181,39 @@ export function Board3D(props: Props) {
       if (c >= 0) st.hoverBox.position.copy(st.center(c));
       propsRef.current.onHover?.(c);
     };
+    // 右ドラッグ：動かした向きに盤面を回す（DRAG_STEP 動かすごとに1段）。動かさずに離したら撤去
+    const DRAG_STEP = 70;
+    let rdrag: { id: number; x: number; y: number; cell: number; moved: boolean } | null = null;
+    const rdown = (e: PointerEvent) => {
+      e.stopPropagation(); // OrbitControls の右ドラッグ移動は使わない
+      rdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, cell: pick(e), moved: false };
+    };
+    const rmove = (e: PointerEvent) => {
+      if (!rdrag || e.pointerId !== rdrag.id) return;
+      const dx = e.clientX - rdrag.x;
+      const dy = e.clientY - rdrag.y;
+      if (!rdrag.moved && Math.hypot(dx, dy) > 6) rdrag.moved = true;
+      let t: Turn | null = null;
+      if (Math.abs(dx) >= Math.abs(dy)) t = dx >= DRAG_STEP ? 'right' : dx <= -DRAG_STEP ? 'left' : null;
+      else t = dy >= DRAG_STEP ? 'down' : dy <= -DRAG_STEP ? 'up' : null;
+      if (t) {
+        rdrag.x = e.clientX;
+        rdrag.y = e.clientY;
+        propsRef.current.onTurn?.(t);
+      }
+    };
+    const rup = (e: PointerEvent) => {
+      if (!rdrag || e.pointerId !== rdrag.id) return;
+      const r = rdrag;
+      rdrag = null;
+      const p = propsRef.current;
+      if (!r.moved && r.cell >= 0 && e.type === 'pointerup' && !p.locked && p.tool !== 'mark') p.onRemove(r.cell);
+    };
     const down = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button === 2) {
+        rdown(e);
+        return;
+      }
       if (press) {
         clearTimeout(press.timer);
         press = null;
@@ -199,12 +231,14 @@ export function Board3D(props: Props) {
     };
     const move = (e: PointerEvent) => {
       setHover(pick(e));
+      rmove(e);
       if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) {
         clearTimeout(press.timer);
         press = null;
       }
     };
     const up = (e: PointerEvent) => {
+      rup(e);
       if (!press || e.pointerId !== press.id) return;
       const pr = press;
       press = null;

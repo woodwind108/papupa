@@ -71,10 +71,12 @@ export function savePrefs(p: Prefs) {
 
 export interface Settings {
   checker: boolean;
+  /** 3D の盤面を回す向きを上下左右とも反転する */
+  invertTurn: boolean;
 }
 
 export function loadSettings(): Settings {
-  return { checker: false, ...read<Partial<Settings>>('settings', {}) };
+  return { checker: false, invertTurn: false, ...read<Partial<Settings>>('settings', {}) };
 }
 
 export function saveSettings(s: Settings) {

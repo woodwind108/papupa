@@ -9,6 +9,7 @@ import type { HintView } from './hint';
 import type { Tool, ViewCommand } from './Board2D';
 import { addArm, addLights, buildCross, buildPipe, DIR_WORLD, outlineMaterial, PALETTE, pipeGeometries, orientQuaternion, pipeMaterial, VIEW_DIR } from './pipe3d';
 import type { Orient, Turn } from './view3d';
+import { useTheme } from './theme';
 
 export type LayerMode = 'all' | 'below' | 'only';
 
@@ -32,15 +33,7 @@ interface Props {
   onTurn?(t: Turn): void;
 }
 
-const COLORS = {
-  hover: 0x111111,
-  hint: 0x555555,
-  error: 0x111111,
-};
-
 const LAYER_GAP = 1.25;
-/** 立体表示の背景色（styles.css の --surface と同じ） */
-const BG_COLOR = 0xf6f6f6;
 
 interface ThreeState {
   renderer: THREE.WebGLRenderer;
@@ -75,7 +68,7 @@ export function Board3D(props: Props) {
     wrap.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     // 奥ほど背景色に溶ける（手前を少しだけ目立たせる）。距離は毎フレーム合わせる
-    const fog = new THREE.Fog(BG_COLOR, 1, 100);
+    const fog = new THREE.Fog(PALETTE.bg, 1, 100);
     scene.fog = fog;
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
     const span = Math.max(board.width, board.height, board.depth * LAYER_GAP);
@@ -98,7 +91,7 @@ export function Board3D(props: Props) {
     pivot.add(content);
     const hoverBox = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: COLORS.hover }),
+      new THREE.LineBasicMaterial({ color: PALETTE.hover }),
     );
     hoverBox.visible = false;
     pivot.add(hoverBox);
@@ -350,6 +343,14 @@ export function Board3D(props: Props) {
 
   // ---------------------------------------------------------------- 盤面の再構築
   const { pipes, analysis, focusLayer, layerMode, hint, cleared } = props;
+  const theme = useTheme();
+  // テーマが変わったら、霧（背景）とホバー枠の色を合わせる。盤面の中身は下の再構築で作り直す
+  useEffect(() => {
+    const st = three.current;
+    if (!st || !(st.scene.fog instanceof THREE.Fog)) return;
+    st.scene.fog.color.setHex(PALETTE.bg);
+    (st.hoverBox.material as THREE.LineBasicMaterial).color.setHex(PALETTE.hover);
+  }, [theme]);
   useEffect(() => {
     const st = three.current;
     if (!st) return;
@@ -379,9 +380,9 @@ export function Board3D(props: Props) {
     const fillGeo = track(new THREE.BoxGeometry(0.96, 0.96, 0.96));
     const fillMat = track(
       new THREE.MeshBasicMaterial({
-        color: 0xffffff,
+        color: PALETTE.fill,
         transparent: true,
-        opacity: 0.50,
+        opacity: PALETTE.fillOpacity,
         depthWrite: false,
         side: THREE.BackSide,
         polygonOffset: true,
@@ -448,7 +449,7 @@ export function Board3D(props: Props) {
       const wet = analysis.water[i] === 1;
       let m: THREE.Material;
       if (wet && !fade) {
-        const wm = pm(PALETTE.water, false, 0x3a3a3a);
+        const wm = pm(PALETTE.water, false, PALETTE.waterGlow);
         st.waterMats.push({ mat: wm, dist: analysis.distance[i] });
         m = wm;
       } else m = wet ? waterFaded : fade ? dryFaded : dryMat;
@@ -459,12 +460,12 @@ export function Board3D(props: Props) {
         g.position.copy(c);
         if (i === board.source) {
           // 水源：黒い球
-          g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 28, 18)), pm(0x1a1a1a, fade)));
+          g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 28, 18)), pm(PALETTE.source, fade)));
           g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28 + 0.03, 28, 18)), fade ? lineFaded : line));
         } else {
           const filled = analysis.water[i] === 1;
           // 排水口：白い球（水が届くと黒）
-          g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 28, 18)), pm(filled ? PALETTE.water : 0xffffff, fade)));
+          g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 28, 18)), pm(filled ? PALETTE.water : PALETTE.drain, fade)));
           g.add(new THREE.Mesh(track(new THREE.SphereGeometry(0.28 + 0.03, 28, 18)), fade ? lineFaded : line));
         }
         for (const d of board.dirs) {
@@ -498,7 +499,7 @@ export function Board3D(props: Props) {
     if (hint) {
       const hm = track(
         new THREE.MeshBasicMaterial({
-          color: hint.kind === 'error' ? COLORS.error : COLORS.hint,
+          color: hint.kind === 'error' ? PALETTE.error : PALETTE.hint,
           transparent: true,
           opacity: 0.18,
           depthWrite: false,
@@ -511,7 +512,7 @@ export function Board3D(props: Props) {
         b.position.copy(st.center(c));
         st.content.add(b);
       }
-      const lm = track(new THREE.LineDashedMaterial({ color: COLORS.hint, dashSize: 0.12, gapSize: 0.08 }));
+      const lm = track(new THREE.LineDashedMaterial({ color: PALETTE.hint, dashSize: 0.12, gapSize: 0.08 }));
       for (const con of hint.conclusions) {
         if (con.value !== 1) continue;
         const [a, b] = edgeCells(board, con.edge);
@@ -521,7 +522,7 @@ export function Board3D(props: Props) {
         st.content.add(line);
       }
     }
-  }, [board, pipes, analysis, focusLayer, layerMode, hint, cleared]);
+  }, [board, pipes, analysis, focusLayer, layerMode, hint, cleared, theme]);
 
   return <div ref={wrapRef} className="board3d" />;
 }

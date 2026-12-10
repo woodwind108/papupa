@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cycleThemePref, THEME_LABEL, useThemePref } from './theme';
 import { DIFFICULTIES, type GenParams, paramsToHash, randomSeed, SIZE_PRESETS } from './generateClient';
 import { loadCurrent, loadPrefs, savePrefs } from './storage';
 import { Help } from './Help';
@@ -11,6 +12,7 @@ interface Props {
 export function HomeScreen({ onStart }: Props) {
   const [prefs, setPrefs] = useState(loadPrefs);
   const [help, setHelp] = useState(false);
+  const themePref = useThemePref();
   const current = loadCurrent();
   const presets = SIZE_PRESETS[prefs.mode];
   const size = presets[Math.min(prefs.size, presets.length - 1)];
@@ -35,9 +37,14 @@ export function HomeScreen({ onStart }: Props) {
           </h1>
           <p>水源から排水口まで、すべてのマスを一本のパイプでつなぐ論理パズル</p>
         </div>
-        <button className="ghost" onClick={() => setHelp(true)}>
-          遊び方
-        </button>
+        <div className="hero-actions">
+          <button className="ghost" onClick={cycleThemePref} title="配色：システム → ライト → ダーク の順に切り替え">
+            テーマ: {THEME_LABEL[themePref]}
+          </button>
+          <button className="ghost" onClick={() => setHelp(true)}>
+            遊び方
+          </button>
+        </div>
       </header>
 
       <section className="collection gen-form">

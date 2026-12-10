@@ -9,12 +9,43 @@
   --text: #111111;
   --dim: #7a7a7a;
   --faint: #c4c4c4;
+  /* インクの反対色：パイプの中・マスの地・インク色のボタンの文字 */
+  --paper: #ffffff;
+  --on-ink: #ffffff;
+  --on-ink-dim: #bdbdbd;
+  --ink-hover: #2b2b2b;
+  --paper-hover: #e8e8e8;
+  --block: #c9c9c9;
+  --alt: #ececec;
+  --tint: rgba(0, 0, 0, 0.05);
+  --veil: rgba(255, 255, 255, 0.85);
   --radius: 10px;
   color-scheme: light;
   font-family: 'Inter', 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ダーク：明暗を反転する（管は暗く、輪郭と水は明るく）。既定は OS の設定に合わせる（theme.ts） */
+:root[data-theme='dark'] {
+  --bg: #121212;
+  --surface: #1b1b1b;
+  --line: #2e2e2e;
+  --ink: #e6e6e6;
+  --text: #e6e6e6;
+  --dim: #8c8c8c;
+  --faint: #4a4a4a;
+  --paper: #121212;
+  --on-ink: #121212;
+  --on-ink-dim: #555555;
+  --ink-hover: #cfcfcf;
+  --paper-hover: #2a2a2a;
+  --block: #444444;
+  --alt: #222222;
+  --tint: rgba(255, 255, 255, 0.06);
+  --veil: rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
 }
 
 * {
@@ -58,10 +89,10 @@ button:disabled {
 button.on {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 button.on:hover:not(:disabled) {
-  background: #2b2b2b;
+  background: var(--ink-hover);
 }
 button.ghost {
   background: transparent;
@@ -76,12 +107,12 @@ button.small {
 button.primary {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-weight: 600;
   padding: 10px 22px;
 }
 button.primary:hover:not(:disabled) {
-  background: #2b2b2b;
+  background: var(--ink-hover);
 }
 kbd {
   font-family: ui-monospace, 'SF Mono', monospace;
@@ -119,11 +150,24 @@ kbd {
 .hero {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  /* 狭い画面ではボタンを見出しの上に回す（wrap-reverse なので上揃えは flex-end） */
+  align-items: flex-end;
   gap: 16px;
+  flex-wrap: wrap-reverse;
+}
+.hero > div:first-child {
+  flex: 1 1 260px;
+}
+.hero-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .hero h1 {
   margin: 0;
+  white-space: nowrap;
   font-size: 40px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -178,7 +222,7 @@ kbd {
   color: var(--dim);
 }
 .home .seg button.on small {
-  color: #bdbdbd;
+  color: var(--on-ink-dim);
 }
 .size-glyph {
   width: 44px;
@@ -189,7 +233,7 @@ kbd {
   stroke-width: 0.8;
 }
 .seg button.on .size-glyph {
-  stroke: #fff;
+  stroke: var(--on-ink);
 }
 .home .row {
   display: flex;
@@ -377,7 +421,7 @@ kbd {
 .pick.tool.on:hover:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .pipe-img {
   width: 44px;
@@ -389,7 +433,7 @@ kbd {
   height: 48px;
 }
 .pi-tile {
-  fill: #fff;
+  fill: var(--paper);
   stroke: var(--line);
   stroke-width: 0.8;
 }
@@ -400,11 +444,11 @@ kbd {
 }
 .pi-body {
   fill: none;
-  stroke: #fff;
+  stroke: var(--paper);
   stroke-width: 7.5;
 }
 .pi-ring {
-  fill: #fff;
+  fill: var(--paper);
   stroke: var(--ink);
   stroke-width: 2;
 }
@@ -472,12 +516,12 @@ button.start {
   cursor: progress;
 }
 .board2d .tile {
-  fill: #fff;
+  fill: var(--paper);
   stroke: var(--line);
   stroke-width: 0.02;
 }
 .board2d .block {
-  fill: #c9c9c9;
+  fill: var(--block);
 }
 .board2d .board-frame {
   fill: none;
@@ -485,7 +529,7 @@ button.start {
   stroke-width: 0.04;
 }
 .board2d .tile.alt {
-  fill: #ececec;
+  fill: var(--alt);
 }
 .board2d .cross {
   stroke: var(--faint);
@@ -502,7 +546,7 @@ button.start {
   fill: none;
 }
 .pipe {
-  stroke: #fff;
+  stroke: var(--paper);
   fill: none;
   transition: stroke 0.2s;
 }
@@ -513,7 +557,7 @@ button.start {
   stroke: var(--faint);
 }
 .flow {
-  stroke: #fff;
+  stroke: var(--paper);
   fill: none;
   stroke-dasharray: 0.06 0.44;
   animation: flow 0.9s linear infinite;
@@ -524,7 +568,7 @@ button.start {
   }
 }
 .vring {
-  fill: #fff;
+  fill: var(--paper);
   stroke: var(--ink);
   stroke-width: 0.06;
 }
@@ -539,14 +583,14 @@ button.start {
   fill: var(--ink);
 }
 .vert.wet .vdot {
-  fill: #fff;
+  fill: var(--paper);
 }
 .vert.wet .vcross {
-  stroke: #fff;
+  stroke: var(--paper);
 }
 .loose {
   fill: var(--ink);
-  stroke: #fff;
+  stroke: var(--paper);
   stroke-width: 0.03;
 }
 .loose.ring {
@@ -558,10 +602,10 @@ button.start {
   fill: var(--ink);
 }
 .src-inner {
-  fill: #fff;
+  fill: var(--paper);
 }
 .drn-outer {
-  fill: #fff;
+  fill: var(--paper);
   stroke: var(--ink);
   stroke-width: 0.06;
 }
@@ -573,7 +617,7 @@ button.start {
   fill: var(--ink);
 }
 .drain.filled .drn-grate {
-  stroke: #fff;
+  stroke: var(--paper);
 }
 .mark-no {
   stroke: var(--ink);
@@ -583,7 +627,7 @@ button.start {
   fill: var(--ink);
 }
 .hint-cell {
-  fill: rgba(0, 0, 0, 0.05);
+  fill: var(--tint);
   stroke: var(--ink);
   stroke-width: 0.03;
   stroke-dasharray: 0.1 0.06;
@@ -710,7 +754,7 @@ button.start {
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   border-radius: 14px;
   padding: 16px 22px;
   display: flex;
@@ -726,7 +770,7 @@ button.start {
 }
 .clear-banner span {
   font-size: 13px;
-  color: #bdbdbd;
+  color: var(--on-ink-dim);
 }
 .clear-banner .row {
   display: flex;
@@ -734,20 +778,20 @@ button.start {
   margin-top: 6px;
 }
 .clear-banner button {
-  background: #fff;
-  border-color: #fff;
+  background: var(--paper);
+  border-color: var(--on-ink);
   color: var(--ink);
 }
 .clear-banner button:hover:not(:disabled) {
-  background: #e8e8e8;
+  background: var(--paper-hover);
 }
 .clear-banner button.ghost {
   background: transparent;
   border-color: transparent;
-  color: #fff;
+  color: var(--on-ink);
 }
 .clear-banner button.ghost:hover:not(:disabled) {
-  background: #2b2b2b;
+  background: var(--ink-hover);
 }
 @keyframes drop {
   from {
@@ -795,7 +839,7 @@ button.start {
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 14px;
@@ -806,7 +850,7 @@ button.start {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--veil);
   display: flex;
   align-items: center;
   justify-content: center;

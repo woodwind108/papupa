@@ -83,3 +83,15 @@ export function loadSettings(): Settings {
 export function saveSettings(s: Settings) {
   write('settings', s);
 }
+
+/** 配色テーマの設定。system = OS の設定に合わせる（既定） */
+export type ThemePref = 'system' | 'light' | 'dark';
+
+export function loadTheme(): ThemePref {
+  const t = read<string>('theme', 'system');
+  return t === 'light' || t === 'dark' ? t : 'system';
+}
+
+export function saveTheme(t: ThemePref) {
+  write('theme', t);
+}

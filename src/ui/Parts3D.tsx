@@ -2,23 +2,36 @@ import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import type { PipeMask } from '../core/pipe';
 import { addLights, buildPipe, outlineMaterial, PALETTE, pipeGeometries, pipeMaterial, VIEW_DIR } from './pipe3d';
+import { type Theme, useTheme } from './theme';
 
 /**
  * 3D 用の部品画像。盤面の初期の向きのまま、盤面と同じ視点から描く。
- * 盤面を回しても部品の絵は回さない（固定）ので、一度描いたら使い回す。
+ * 盤面を回しても部品の絵は回さない（固定）ので、一度描いたら使い回す（テーマごと）。
  */
-const cache = new Map<PipeMask, string>();
+const cache = new Map<string, string>();
+const key = (theme: Theme, m: PipeMask) => `${theme}:${m}`;
 let shared: {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   holder: THREE.Group;
   geo: ReturnType<typeof pipeGeometries>;
+  frameMat: THREE.LineBasicMaterial;
   body: THREE.Material;
   flange: THREE.Material;
+  theme: Theme;
 } | null = null;
 
-function setup() {
+function setup(theme: Theme) {
+  if (shared && shared.theme !== theme) {
+    // テーマが変わったら材質だけ作り直す
+    shared.body.dispose();
+    shared.flange.dispose();
+    shared.body = pipeMaterial(PALETTE.pipe);
+    shared.flange = outlineMaterial();
+    shared.frameMat.color.setHex(PALETTE.grid);
+    shared.theme = theme;
+  }
   if (shared) return shared;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
@@ -27,10 +40,8 @@ function setup() {
   addLights(scene);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
   // マスの枠（向きの手がかり）
-  const frame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-    new THREE.LineBasicMaterial({ color: PALETTE.grid }),
-  );
+  const frameMat = new THREE.LineBasicMaterial({ color: PALETTE.grid });
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), frameMat);
   scene.add(frame);
   const holder = new THREE.Group();
   scene.add(holder);
@@ -40,26 +51,28 @@ function setup() {
     camera,
     holder,
     geo: pipeGeometries(),
+    frameMat,
     body: pipeMaterial(PALETTE.pipe),
     flange: outlineMaterial(),
+    theme,
   };
   return shared;
 }
 
-function cached(masks: readonly PipeMask[]): boolean {
-  return masks.every((m) => cache.has(m));
+function cached(theme: Theme, masks: readonly PipeMask[]): boolean {
+  return masks.every((m) => cache.has(key(theme, m)));
 }
 
-function renderIcons(masks: readonly PipeMask[]): string[] {
-  const todo = masks.filter((m) => !cache.has(m));
+function renderIcons(theme: Theme, masks: readonly PipeMask[]): string[] {
+  const todo = masks.filter((m) => !cache.has(key(theme, m)));
   if (todo.length) {
-    for (const [m, url] of draw(todo)) cache.set(m, url);
+    for (const [m, url] of draw(theme, todo)) cache.set(key(theme, m), url);
   }
-  return masks.map((m) => cache.get(m)!);
+  return masks.map((m) => cache.get(key(theme, m))!);
 }
 
-function draw(masks: readonly PipeMask[]): [PipeMask, string][] {
-  const s = setup();
+function draw(theme: Theme, masks: readonly PipeMask[]): [PipeMask, string][] {
+  const s = setup(theme);
   const pos = VIEW_DIR.clone().normalize().multiplyScalar(2.35);
   s.camera.position.copy(pos);
   s.camera.up.set(0, 1, 0);
@@ -83,11 +96,11 @@ interface Props {
 }
 
 export default function Parts3D({ masks, rowStarts, keyOf, selected, onSelect }: Props) {
-  const [urls, setUrls] = useState<string[]>(() => (cached(masks) ? renderIcons(masks) : []));
+  const theme = useTheme();
+  const [urls, setUrls] = useState<string[]>(() => (cached(theme, masks) ? renderIcons(theme, masks) : []));
   useEffect(() => {
-    if (!cached(masks) || urls.length !== masks.length) setUrls(renderIcons(masks));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [masks]);
+    setUrls(renderIcons(theme, masks));
+  }, [masks, theme]);
   return (
     <>
       {masks.map((m, i) => (

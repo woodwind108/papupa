@@ -12,17 +12,8 @@ export const DIR_WORLD: readonly THREE.Vector3[] = [
   new THREE.Vector3(0, -1, 0),
 ];
 
-/** 白黒のフラットな配色 */
-export const PALETTE = {
-  pipe: 0xffffff,
-  water: 0x2a2a2a,
-  outline: 0x111111,
-  grid: 0xd2d2d2,
-  gridFocus: 0x7a7a7a,
-  cross: 0xb4b4b4,
-  loose: 0x111111,
-  block: 0xc4c4c4,
-};
+export { PALETTE } from './palette3d';
+import { PALETTE } from './palette3d';
 
 export const PIPE_R = 0.16;
 const OUTLINE = 0.028;
@@ -105,7 +96,7 @@ function mouthMaterials(line: THREE.Material) {
     const fade = line.transparent;
     const make = (color: number) =>
       new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: fade, opacity: line.opacity, depthWrite: !fade });
-    m = { rim: make(PALETTE.outline), mouth: make(0x6a6a6a) };
+    m = { rim: make(PALETTE.outline), mouth: make(PALETTE.mouth) };
     mouthMats.set(line, m);
   }
   return m;

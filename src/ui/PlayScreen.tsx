@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cycleThemePref, THEME_LABEL, useThemePref } from './theme';
 import type { PuzzleData } from '../core/puzzle';
 import { type PipeMask, makePipe } from '../core/pipe';
 import { useGame } from './useGame';
@@ -91,6 +92,7 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
     setOrient((o) => rotate(o, flip ? INVERSE_TURN[t] : t));
   };
   const [help, setHelp] = useState(false);
+  const themePref = useThemePref();
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const hover = useRef(-1);
@@ -296,6 +298,10 @@ export function PlayScreen({ puzzle, params, onNew, onHome }: Props) {
                 }}
               >
                 盤面をリセット
+              </button>
+              <button className="toggle" onClick={cycleThemePref} title="システム → ライト → ダーク の順に切り替え">
+                <span>テーマ</span>
+                <span className="val">{THEME_LABEL[themePref]}</span>
               </button>
               <button className="toggle" onClick={() => toggleSetting('checker')}>
                 <span>市松模様（偶奇の推論用）</span>
